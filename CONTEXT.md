@@ -17,12 +17,12 @@ the rename, and the keys are invisible to chefs.
 A registered account holder — a Supabase-backed identity with a display name and a public page at `/<slug>`. Owns a cloud-backed set of meals, isolated from every other Chef's.
 _Avoid_: User, account (when the meaning is specifically "a signed-in Chef")
 
-**Local meal**:
-A meal entry stored only in one browser's `localStorage`, used before or without a Chef account. Never syncs and is never visible from another device.
-_Avoid_: Guest meal, offline meal
+**Local dish**:
+A Dish stored only in one browser's `localStorage`, used before or without a Chef account. Never syncs and is never visible from another device.
+_Avoid_: Local meal, guest meal, offline meal
 
 **Local Import**:
-The one-time, confirm-gated copy of a browser's Local meals into a newly created Chef's cloud account, offered immediately after sign-up while the account is still empty. Successfully imported meals are cleared from Local storage; any that fail are left in place.
+The one-time, confirm-gated copy of a browser's Local dishes into a newly created Chef's cloud account, offered immediately after sign-up while the account is still empty. Successfully imported dishes are cleared from Local storage; any that fail are left in place.
 _Avoid_: Migration, sync (Local Import is one-directional and one-shot, not an ongoing sync)
 
 **Discover**:
@@ -30,7 +30,7 @@ The screen where anyone using the app, signed in or not, browses Listed Chefs an
 _Avoid_: Community, feed (as the screen's name), explore
 
 **Listed Chef**:
-A Chef who has chosen to appear on Discover. Every Chef's public page can already be reached by its link, but only a Listed Chef can be found by a stranger who doesn't have that link.
+A Chef who appears on Discover because at least one of their Dishes is shown there and their profile is not Private. Nobody opts in to being listed directly: it follows from the Dishes they choose to show. Every Chef's page can already be reached by its link; only a Listed Chef can be found by someone who doesn't have it.
 _Avoid_: Public chef (every Chef's page is public), featured chef
 
 **Dish**:
@@ -44,3 +44,15 @@ _Avoid_: Saved chef, friend, subscription
 **Saved Dish**:
 A Dish a Chef has bookmarked from Discover or another Chef's page, visible only to them. The Dish's Chef is never told. Needs an account.
 _Avoid_: Like, favourite
+
+**Shown on Discover**:
+A Dish its Chef has switched on to appear on Discover. Off by default for every Dish. Switching it off only takes the Dish off Discover; it stays on the Chef's page.
+_Avoid_: Public dish, private dish (a Dish that isn't Shown on Discover is still public on the Chef's page)
+
+**Private profile**:
+A Chef setting that keeps them and all their Dishes off Discover, whatever each Dish's switch says. Their page still opens for anyone with the link.
+_Avoid_: Hidden profile, locked account (no one has to be approved)
+
+**Search privacy**:
+A Chef setting that asks search engines not to index their page. It does not affect Discover.
+_Avoid_: Private profile
