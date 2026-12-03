@@ -45,6 +45,10 @@ _Avoid_: Saved chef, friend, subscription
 A Dish a Chef has bookmarked from Discover, visible only to them. The Dish's Chef is never told. Needs an account. A Saved Dish can only be seen while it is Shown on Discover; once it comes off, the saver sees only a greyed-out placeholder until they unsave it.
 _Avoid_: Like, favourite
 
+**Inspiring Chefs**:
+The row of Listed Chefs on Discover that the viewer doesn't follow yet, shown once after the fifth Dish. It exists to introduce new Chefs, so Chefs already in the viewer's Following never appear in it.
+_Avoid_: Suggested chefs, featured chefs, recommended chefs
+
 **Shown on Discover**:
 A Dish its Chef has switched on to appear on Discover. Off by default for every Dish. Switching it off only takes the Dish off Discover; it stays on the Chef's page.
 _Avoid_: Public dish, private dish (a Dish that isn't Shown on Discover is still public on the Chef's page)
