@@ -36,6 +36,11 @@ import { loadLocalAvatar, saveLocalAvatar, storeAvatar } from './lib/avatar';
 import { loadLocalOrder, saveLocalOrder, loadSort, saveSort } from './lib/dishOrder';
 import './App.css';
 
+// How long the app waits to learn whether someone is signed in before it
+// shows the home screen anyway. Normally that's answered in well under a
+// second; see the session effect in AdminApp.
+const SESSION_WAIT_MS = 3000;
+
 export default function App() {
   // Every chef's public page lives at /<slug>; anything else is the
   // private admin app. No router library needed for one path segment.
@@ -135,15 +140,29 @@ function AdminApp() {
       setSignInNotice(linkError);
       setShowSignIn(true);
     }
+    // A sign-in this browser kept from an earlier visit has to be
+    // refreshed before getSession answers, and with Supabase unreachable
+    // (a paused project, no network) that refresh can take a minute or
+    // never finish. The app draws nothing until the session is checked,
+    // so don't wait on it for long: carry on as a guest, and if the
+    // session does arrive later it is taken up all the same.
+    const giveUp = setTimeout(() => setSessionChecked(true), SESSION_WAIT_MS);
     getSession()
       .then(setSession)
       .catch(() => {})
-      .finally(() => setSessionChecked(true));
-    return onAuthChange((next, event) => {
+      .finally(() => {
+        clearTimeout(giveUp);
+        setSessionChecked(true);
+      });
+    const unsubscribe = onAuthChange((next, event) => {
       setSession(next);
       if (event === 'PASSWORD_RECOVERY') setRecoveringPassword(true);
       else if (!next) setRecoveringPassword(false);
     });
+    return () => {
+      clearTimeout(giveUp);
+      unsubscribe();
+    };
   }, []);
 
   // The effects below follow who is signed in, not the session object,
