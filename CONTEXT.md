@@ -24,3 +24,11 @@ _Avoid_: Guest meal, offline meal
 **Local Import**:
 The one-time, confirm-gated copy of a browser's Local meals into a newly created Chef's cloud account, offered immediately after sign-up while the account is still empty. Successfully imported meals are cleared from Local storage; any that fail are left in place.
 _Avoid_: Migration, sync (Local Import is one-directional and one-shot, not an ongoing sync)
+
+**Discover**:
+The screen where anyone using the app, signed in or not, browses Listed Chefs and their dishes for inspiration. Dishes are the main content; Listed Chefs appear as a row above them.
+_Avoid_: Community, feed (as the screen's name), explore
+
+**Listed Chef**:
+A Chef who has chosen to appear on Discover. Every Chef's public page can already be reached by its link, but only a Listed Chef can be found by a stranger who doesn't have that link.
+_Avoid_: Public chef (every Chef's page is public), featured chef
