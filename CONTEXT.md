@@ -32,3 +32,15 @@ _Avoid_: Community, feed (as the screen's name), explore
 **Listed Chef**:
 A Chef who has chosen to appear on Discover. Every Chef's public page can already be reached by its link, but only a Listed Chef can be found by a stranger who doesn't have that link.
 _Avoid_: Public chef (every Chef's page is public), featured chef
+
+**Dish**:
+One thing a Chef cooked and logged: photos, name, notes. The same Dish appears in the Chef's own diary, on their page, and (if they choose) on Discover; it is never copied. A Chef's profile is not a Dish.
+_Avoid_: Post, entry; "meal" in anything a person reads (the code and some storage keys still say meal)
+
+**Following**:
+A Chef's private list of other Chefs they want to keep up with. The followed Chef is never told and no counts are shown. Needs an account.
+_Avoid_: Saved chef, friend, subscription
+
+**Saved Dish**:
+A Dish a Chef has bookmarked from Discover or another Chef's page, visible only to them. The Dish's Chef is never told. Needs an account.
+_Avoid_: Like, favourite
