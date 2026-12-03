@@ -185,6 +185,56 @@ function PublicPageThemeRow({ pageTheme, onChangePageTheme }) {
   );
 }
 
+// Whether this chef is a Listed Chef (CONTEXT.md): found on Discover by
+// people who don't have their link. Off until they turn it on. Same
+// write-through-and-roll-back as the page theme above.
+function ListedRow({ listed, onChangeListed }) {
+  const [value, setValue] = useState(listed);
+  const [status, setStatus] = useState('idle'); // idle | saving | error
+  const [error, setError] = useState('');
+
+  async function handleToggle() {
+    const previous = value;
+    setValue(!value);
+    setStatus('saving');
+    try {
+      await onChangeListed(!value);
+      setStatus('idle');
+    } catch (err) {
+      setValue(previous);
+      setStatus('error');
+      setError(err.message || '');
+    }
+  }
+
+  return (
+    <>
+      <div className="settings-row">
+        <span id="settings-listed-label">Show me on Discover</span>
+        <Button
+          variant="secondary"
+          aria-labelledby="settings-listed-label"
+          aria-pressed={value}
+          onClick={handleToggle}
+          disabled={status === 'saving'}
+        >
+          {status === 'saving' ? 'Saving…' : value ? 'On' : 'Off'}
+        </Button>
+      </div>
+      <p className="settings-row-body">
+        {value
+          ? 'Anyone using Staj can find your page and dishes on Discover.'
+          : 'Only people you give your link to can see your page. Turn this on to let anyone using Staj find you on Discover.'}
+      </p>
+      {status === 'error' && (
+        <p className="settings-row-body settings-row-error">
+          {error.startsWith('This app isn') ? error : 'Could not save that. Check your connection and try again.'}
+        </p>
+      )}
+    </>
+  );
+}
+
 // Manual fallback for meals Local Import (see CONTEXT.md / ADR 0001) left
 // behind — declined at sign-up, or lost to a partial failure. Only ever
 // touches meals still sitting in local storage, so there's nothing to
@@ -230,6 +280,7 @@ export default function SettingsPage({
   onSignOut,
   chefProfile,
   onChangePageTheme,
+  onChangeListed,
   localMealCount,
   onImportLocalMeals,
 }) {
@@ -285,6 +336,14 @@ export default function SettingsPage({
               </Button>
             </>
           )}
+        </section>
+      )}
+
+      {/* Only a chef has a page to list. */}
+      {chefProfile && onChangeListed && (
+        <section className="settings-section">
+          <h2 className="settings-section-title">Discover</h2>
+          <ListedRow listed={chefProfile.listed} onChangeListed={onChangeListed} />
         </section>
       )}
 

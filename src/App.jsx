@@ -18,6 +18,7 @@ import { fetchMeals, insertMeal, updateMeal, deleteMeal, updateMealSummary } fro
 import {
   fetchChefProfile,
   updateChefPageTheme,
+  updateChefListed,
   updateChefAvatar,
   updateChefProfile,
   updateChefDishOrder,
@@ -279,6 +280,12 @@ function AdminApp() {
     setChefProfile(updated);
   }
 
+  // Lists or unlists the chef on Discover. Same shape as the page theme:
+  // errors propagate so the Settings row can roll back.
+  async function handleChangeListed(listed) {
+    setChefProfile(await updateChefListed(session.user.id, listed));
+  }
+
   // A new profile picture, or null to go back to the default. Signed in,
   // it's saved to the chef's profile; otherwise to this device. Errors
   // propagate, for the profile page to show.
@@ -446,6 +453,7 @@ function AdminApp() {
         onSignOut={signOut}
         chefProfile={chefProfile}
         onChangePageTheme={chefProfile ? handleChangePageTheme : undefined}
+        onChangeListed={chefProfile ? handleChangeListed : undefined}
         localMealCount={localMealCount}
         onImportLocalMeals={handleImportLocalMeals}
       />

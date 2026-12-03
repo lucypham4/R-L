@@ -31,6 +31,9 @@ function fromRow(row) {
     // The chef's own order for their dishes, as ids. Missing entirely
     // until dish-order-migration.sql has run.
     dishOrder: Array.isArray(row.dish_order) ? row.dish_order.map(String) : [],
+    // Whether the chef has chosen to appear on Discover. Missing entirely
+    // until listed-chefs-migration.sql has run, which reads as not listed.
+    listed: row.listed === true,
   };
 }
 
@@ -111,6 +114,43 @@ export async function updateChefDishOrder(userId, dishOrder) {
   return fromRow(data);
 }
 
+/**
+ * Lists or unlists the chef on Discover. Their page stays reachable by its
+ * link either way; this only decides whether strangers can find it. Needs
+ * listed-chefs-migration.sql; until it has run, Supabase refuses the
+ * column and the error says so.
+ */
+export async function updateChefListed(userId, listed) {
+  const { data, error } = await supabase
+    .from('chefs')
+    .update({ listed })
+    .eq('id', userId)
+    .select()
+    .single();
+  if (error) throw missingColumnError(error) ?? error;
+  return fromRow(data);
+}
+
+/**
+ * The Listed Chefs, for the row at the top of Discover: newest to join
+ * first, `limit` at a time. Only chefs who turned listing on in Settings.
+ * Until listed-chefs-migration.sql has run there's no column to filter
+ * on, so this returns no one rather than everyone.
+ */
+export async function fetchListedChefs({ limit = 20, offset = 0 } = {}) {
+  const { data, error } = await supabase
+    .from('chefs')
+    .select('*')
+    .eq('listed', true)
+    .order('created_at', { ascending: false })
+    .range(offset, offset + limit - 1);
+  if (error) {
+    if (missingColumnError(error)) return [];
+    throw error;
+  }
+  return data.map(fromRow);
+}
+
 const PROFILE_COLUMNS = {
   displayName: 'display_name',
   bio: 'bio',
@@ -147,6 +187,7 @@ const COLUMN_FEATURES = {
   specialties: 'specialties',
   links: 'links',
   dish_order: 'the order of your dishes',
+  listed: 'your Discover listing',
 };
 
 /**
