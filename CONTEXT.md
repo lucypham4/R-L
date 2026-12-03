@@ -1,6 +1,6 @@
 # Staj
 
-A meal-logging app for any chef: browser-local by default, with an optional cloud-backed account for multi-device access and a public page.
+A dish-logging app for any chef: browser-local by default, with an optional cloud-backed account for multi-device access and a public page.
 
 Named for the stage — a *stagiaire* shadows a kitchen to learn it. The app
 is the notebook you keep while you do.
@@ -14,7 +14,7 @@ the rename, and the keys are invisible to chefs.
 ## Language
 
 **Chef**:
-A registered account holder — a Supabase-backed identity with a display name and a public page at `/<slug>`. Owns a cloud-backed set of meals, isolated from every other Chef's.
+A registered account holder — a Supabase-backed identity with a display name and a public page at `/<slug>`. Owns a cloud-backed set of Dishes, isolated from every other Chef's.
 _Avoid_: User, account (when the meaning is specifically "a signed-in Chef")
 
 **Local dish**:
