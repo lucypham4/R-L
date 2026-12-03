@@ -56,6 +56,27 @@
   margin-bottom: 8px;
 }
 
+/* The Show on Discover switch, laid out like a row in Settings, and the
+   line under it saying what it means. */
+.add-meal-switch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-md);
+  margin-bottom: 8px;
+}
+
+.add-meal-switch-label {
+  font: 500 0.9375rem/1.4 var(--font-sans);
+  color: var(--color-ink);
+}
+
+.add-meal-hint {
+  color: var(--color-muted);
+  font: 400 0.875rem/1.5 var(--font-sans);
+  margin: 0;
+}
+
 .add-meal-dropzone {
   display: flex;
   flex-direction: column;

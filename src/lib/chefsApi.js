@@ -31,9 +31,11 @@ function fromRow(row) {
     // The chef's own order for their dishes, as ids. Missing entirely
     // until dish-order-migration.sql has run.
     dishOrder: Array.isArray(row.dish_order) ? row.dish_order.map(String) : [],
-    // Whether the chef has chosen to appear on Discover. Missing entirely
-    // until listed-chefs-migration.sql has run, which reads as not listed.
-    listed: row.listed === true,
+    // Profile visibility. Both missing until discover-visibility-migration.sql
+    // has run, which reads as the defaults: not private, and open to search
+    // engines.
+    privateProfile: row.private_profile === true,
+    hideFromSearch: row.hide_from_search === true,
   };
 }
 
@@ -114,16 +116,25 @@ export async function updateChefDishOrder(userId, dishOrder) {
   return fromRow(data);
 }
 
+const VISIBILITY_COLUMNS = {
+  privateProfile: 'private_profile',
+  hideFromSearch: 'hide_from_search',
+};
+
 /**
- * Lists or unlists the chef on Discover. Their page stays reachable by its
- * link either way; this only decides whether strangers can find it. Needs
- * listed-chefs-migration.sql; until it has run, Supabase refuses the
- * column and the error says so.
+ * Profile visibility: `privateProfile` keeps the chef and every dish of
+ * theirs off Discover (their page still works for anyone with the link);
+ * `hideFromSearch` asks search engines not to index their page. Pass only
+ * what changed. Needs discover-visibility-migration.sql; until it has run,
+ * Supabase refuses the column and the error says so.
  */
-export async function updateChefListed(userId, listed) {
+export async function updateChefVisibility(userId, changes) {
+  const row = Object.fromEntries(
+    Object.entries(changes).map(([field, value]) => [VISIBILITY_COLUMNS[field], value])
+  );
   const { data, error } = await supabase
     .from('chefs')
-    .update({ listed })
+    .update(row)
     .eq('id', userId)
     .select()
     .single();
@@ -132,20 +143,21 @@ export async function updateChefListed(userId, listed) {
 }
 
 /**
- * The Listed Chefs, for the row at the top of Discover: newest to join
- * first, `limit` at a time. Only chefs who turned listing on in Settings.
- * Until listed-chefs-migration.sql has run there's no column to filter
- * on, so this returns no one rather than everyone.
+ * The Listed Chefs, for the row at the top of Discover: chefs without a
+ * private profile who show at least one dish there, the one who most
+ * recently added a dish to Discover first, `limit` at a time. The
+ * listed_chefs view holds the rule. Until discover-visibility-migration.sql
+ * has run there's no view and nobody is listed, so this returns no one.
  */
 export async function fetchListedChefs({ limit = 20, offset = 0 } = {}) {
   const { data, error } = await supabase
-    .from('chefs')
+    .from('listed_chefs')
     .select('*')
-    .eq('listed', true)
-    .order('created_at', { ascending: false })
+    .order('last_shown_at', { ascending: false })
     .range(offset, offset + limit - 1);
   if (error) {
-    if (missingColumnError(error)) return [];
+    // PGRST205 / 42P01: no such view yet.
+    if (error.code === 'PGRST205' || error.code === '42P01') return [];
     throw error;
   }
   return data.map(fromRow);
@@ -187,7 +199,8 @@ const COLUMN_FEATURES = {
   specialties: 'specialties',
   links: 'links',
   dish_order: 'the order of your dishes',
-  listed: 'your Discover listing',
+  private_profile: 'your profile visibility',
+  hide_from_search: 'your search privacy',
 };
 
 /**

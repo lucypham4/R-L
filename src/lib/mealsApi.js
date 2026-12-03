@@ -18,6 +18,9 @@ function fromRow(row) {
     note: row.note ?? '',
     tags: row.tags ?? [],
     photos: Array.isArray(row.photos) ? row.photos : [],
+    // The dish's "Show on Discover" switch. Missing entirely until
+    // discover-visibility-migration.sql has run, which reads as off.
+    showOnDiscover: row.show_on_discover === true,
   };
 }
 
@@ -40,6 +43,8 @@ function toRow(meal) {
     photos: meal.photos ?? [],
     // Only sent when there is one: see insertMeal.
     ...(meal.summary?.trim() ? { summary: meal.summary.trim() } : {}),
+    // Only sent when switched on: see withoutDiscoverSwitch.
+    ...(meal.showOnDiscover ? { show_on_discover: true } : {}),
   };
 }
 
@@ -47,6 +52,24 @@ function toRow(meal) {
 // that hasn't run a migration yet gives for that migration's column.
 function isMissingColumn(error, column) {
   return error?.code === 'PGRST204' && String(error.message).includes(`'${column}'`);
+}
+
+/**
+ * Before discover-visibility-migration.sql has run there's no
+ * show_on_discover column. A dish with the switch off loses nothing by
+ * leaving it out, so the save goes ahead without; one switched on can't,
+ * and the chef is told rather than finding it missing from Discover later.
+ * Returns the row to retry with, or throws.
+ */
+function withoutDiscoverSwitch(row, error) {
+  if (!('show_on_discover' in row) || !isMissingColumn(error, 'show_on_discover')) return null;
+  if (row.show_on_discover) {
+    const friendly = new Error("This app isn't set up to show dishes on Discover yet, so nothing was saved. Turn off Show on Discover, or try again once it is.");
+    friendly.cause = error;
+    throw friendly;
+  }
+  const { show_on_discover: _dropped, ...rest } = row;
+  return rest;
 }
 
 export async function fetchMeals(userId) {
@@ -67,6 +90,8 @@ export async function insertMeal(meal, userId) {
     const { summary: _dropped, ...rest } = row;
     ({ data, error } = await insert(rest));
   }
+  const retry = error && withoutDiscoverSwitch(row, error);
+  if (retry) ({ data, error } = await insert(retry));
   if (error) throw error;
   return fromRow(data);
 }
@@ -93,6 +118,7 @@ export async function updateMeal(id, fields) {
     method: fields.method ?? [],
     note: fields.note || '',
     summary: fields.summary?.trim() ?? '',
+    ...('showOnDiscover' in fields ? { show_on_discover: fields.showOnDiscover === true } : {}),
   };
   const update = (r) => supabase.from('meals').update(r).eq('id', id).select();
   let { data, error } = await update(row);
@@ -101,6 +127,8 @@ export async function updateMeal(id, fields) {
     const { summary: _dropped, ...rest } = row;
     ({ data, error } = await update(rest));
   }
+  const retry = error && withoutDiscoverSwitch(row, error);
+  if (retry) ({ data, error } = await update(retry));
   if (error) throw error;
   // Row-level security turns an update no policy allows into an empty
   // success, as it does a delete (see deleteMeal). No row back, nothing saved.
@@ -128,4 +156,31 @@ export async function deleteMeal(id) {
   const { data, error } = await supabase.from('meals').delete().eq('id', id).select('id');
   if (error) throw error;
   if (!data?.length) throw new Error("Couldn't delete this dish from your account. It's still there.");
+}
+
+// PostgREST's answer for a table or view it doesn't know (PGRST205), or
+// Postgres's (42P01): what a project that hasn't run a migration gives for
+// that migration's view.
+function isMissingRelation(error) {
+  return error?.code === 'PGRST205' || error?.code === '42P01';
+}
+
+/**
+ * The dishes on Discover, newest first, `limit` at a time: those whose chef
+ * switched on Show on Discover, leaving out every dish of a chef with a
+ * private profile. The discover_dishes view holds those rules. Until
+ * discover-visibility-migration.sql has run there is no view and nothing
+ * is shown, so this returns nothing rather than every dish.
+ */
+export async function fetchDiscoverDishes({ limit = 30, offset = 0 } = {}) {
+  const { data, error } = await supabase
+    .from('discover_dishes')
+    .select('*')
+    .order('created_at', { ascending: false })
+    .range(offset, offset + limit - 1);
+  if (error) {
+    if (isMissingRelation(error)) return [];
+    throw error;
+  }
+  return data.map(fromRow);
 }

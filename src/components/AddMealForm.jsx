@@ -99,7 +99,7 @@ function ArrowIcon({ direction = 'forward' }) {
 // the recipe card (step 3), pre-filled, and its photos stay as they are. The
 // AI fill has nothing to do there -- the dish already has its details -- and
 // the steps before the card are only about getting a photo and notes in.
-export default function AddMealForm({ meal, onSave, onCancel }) {
+export default function AddMealForm({ meal, onSave, onCancel, canPost = false }) {
   const editing = Boolean(meal);
   const [step, setStep] = useState(editing ? 3 : 1);
   const [photoMode, setPhotoMode] = useState('upload'); // upload | sketch
@@ -130,6 +130,9 @@ export default function AddMealForm({ meal, onSave, onCancel }) {
   const [ingredients, setIngredients] = useState(meal?.ingredients ?? []);
   const [methodText, setMethodText] = useState((meal?.method ?? []).join('\n'));
   const [note, setNote] = useState(meal?.note ?? '');
+  // Off unless the chef turns it on, for every dish. Only a chef can: a
+  // guest's dishes live on this device, where nobody else could see them.
+  const [showOnDiscover, setShowOnDiscover] = useState(meal?.showOnDiscover === true);
   const [touched, setTouched] = useState({});
   const [uploadProgressList, setUploadProgressList] = useState([]);
   const [status, setStatus] = useState('idle'); // idle | uploading | saving | error
@@ -562,6 +565,7 @@ export default function AddMealForm({ meal, onSave, onCancel }) {
         method: methodText.split('\n').map((s) => s.trim()).filter(Boolean),
         note: note.trim(),
         photos: photoUrls,
+        ...(canPost ? { showOnDiscover } : {}),
       });
       setStatus('idle');
     } catch (err) {
@@ -985,6 +989,30 @@ export default function AddMealForm({ meal, onSave, onCancel }) {
                 />
               </Filling>
             </div>
+
+            {canPost && (
+              <div>
+                <div className="add-meal-switch-row">
+                  <span id="meal-show-on-discover" className="add-meal-switch-label">
+                    Show on Discover
+                  </span>
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    aria-labelledby="meal-show-on-discover"
+                    aria-pressed={showOnDiscover}
+                    onClick={() => setShowOnDiscover((on) => !on)}
+                  >
+                    {showOnDiscover ? 'On' : 'Off'}
+                  </Button>
+                </div>
+                <p className="add-meal-hint">
+                  {showOnDiscover
+                    ? 'Anyone using Staj can find this dish on Discover. It stays on your page either way.'
+                    : 'On your page only. Turn this on to share it on Discover too.'}
+                </p>
+              </div>
+            )}
 
             {submitError && <ErrorText>{submitError}</ErrorText>}
 

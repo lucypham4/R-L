@@ -185,11 +185,10 @@ function PublicPageThemeRow({ pageTheme, onChangePageTheme }) {
   );
 }
 
-// Whether this chef is a Listed Chef (CONTEXT.md): found on Discover by
-// people who don't have their link. Off until they turn it on. Same
-// write-through-and-roll-back as the page theme above.
-function ListedRow({ listed, onChangeListed }) {
-  const [value, setValue] = useState(listed);
+// One on/off setting in Profile visibility. Writes through on click, as
+// the page theme does, and puts the switch back if the save fails.
+function VisibilityToggleRow({ id, label, value: saved, field, onChangeVisibility, children }) {
+  const [value, setValue] = useState(saved);
   const [status, setStatus] = useState('idle'); // idle | saving | error
   const [error, setError] = useState('');
 
@@ -198,7 +197,7 @@ function ListedRow({ listed, onChangeListed }) {
     setValue(!value);
     setStatus('saving');
     try {
-      await onChangeListed(!value);
+      await onChangeVisibility({ [field]: !value });
       setStatus('idle');
     } catch (err) {
       setValue(previous);
@@ -210,10 +209,10 @@ function ListedRow({ listed, onChangeListed }) {
   return (
     <>
       <div className="settings-row">
-        <span id="settings-listed-label">Show me on Discover</span>
+        <span id={id}>{label}</span>
         <Button
           variant="secondary"
-          aria-labelledby="settings-listed-label"
+          aria-labelledby={id}
           aria-pressed={value}
           onClick={handleToggle}
           disabled={status === 'saving'}
@@ -221,17 +220,42 @@ function ListedRow({ listed, onChangeListed }) {
           {status === 'saving' ? 'Saving…' : value ? 'On' : 'Off'}
         </Button>
       </div>
-      <p className="settings-row-body">
-        {value
-          ? 'Anyone using Staj can find your page and dishes on Discover.'
-          : 'Only people you give your link to can see your page. Turn this on to let anyone using Staj find you on Discover.'}
-      </p>
+      <p className="settings-row-body">{children}</p>
       {status === 'error' && (
         <p className="settings-row-body settings-row-error">
           {error.startsWith('This app isn') ? error : 'Could not save that. Check your connection and try again.'}
         </p>
       )}
     </>
+  );
+}
+
+// Who can find the chef. Neither is on by default. Private profile keeps
+// them off Discover, whatever dishes they've switched on there; their
+// page still works for anyone with the link (CONTEXT.md, Listed Chef).
+function ProfileVisibilitySection({ chefProfile, onChangeVisibility }) {
+  return (
+    <section className="settings-section">
+      <h2 className="settings-section-title">Profile visibility</h2>
+      <VisibilityToggleRow
+        id="settings-private-profile"
+        label="Private profile"
+        field="privateProfile"
+        value={chefProfile.privateProfile}
+        onChangeVisibility={onChangeVisibility}
+      >
+        Keeps you and all your dishes off Discover. Anyone you give your link to can still see your page.
+      </VisibilityToggleRow>
+      <VisibilityToggleRow
+        id="settings-search-privacy"
+        label="Search privacy"
+        field="hideFromSearch"
+        value={chefProfile.hideFromSearch}
+        onChangeVisibility={onChangeVisibility}
+      >
+        Asks search engines like Google not to show your page in their results.
+      </VisibilityToggleRow>
+    </section>
   );
 }
 
@@ -280,7 +304,7 @@ export default function SettingsPage({
   onSignOut,
   chefProfile,
   onChangePageTheme,
-  onChangeListed,
+  onChangeVisibility,
   localMealCount,
   onImportLocalMeals,
 }) {
@@ -339,12 +363,9 @@ export default function SettingsPage({
         </section>
       )}
 
-      {/* Only a chef has a page to list. */}
-      {chefProfile && onChangeListed && (
-        <section className="settings-section">
-          <h2 className="settings-section-title">Discover</h2>
-          <ListedRow listed={chefProfile.listed} onChangeListed={onChangeListed} />
-        </section>
+      {/* Only a chef has a profile for anyone to see. */}
+      {chefProfile && onChangeVisibility && (
+        <ProfileVisibilitySection chefProfile={chefProfile} onChangeVisibility={onChangeVisibility} />
       )}
 
       {isSupabaseConfigured && session && localMealCount > 0 && (

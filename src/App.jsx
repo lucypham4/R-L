@@ -18,7 +18,7 @@ import { fetchMeals, insertMeal, updateMeal, deleteMeal, updateMealSummary } fro
 import {
   fetchChefProfile,
   updateChefPageTheme,
-  updateChefListed,
+  updateChefVisibility,
   updateChefAvatar,
   updateChefProfile,
   updateChefDishOrder,
@@ -280,10 +280,10 @@ function AdminApp() {
     setChefProfile(updated);
   }
 
-  // Lists or unlists the chef on Discover. Same shape as the page theme:
-  // errors propagate so the Settings row can roll back.
-  async function handleChangeListed(listed) {
-    setChefProfile(await updateChefListed(session.user.id, listed));
+  // Profile visibility (private profile, search privacy). Same shape as
+  // the page theme: errors propagate so the Settings row can roll back.
+  async function handleChangeVisibility(changes) {
+    setChefProfile(await updateChefVisibility(session.user.id, changes));
   }
 
   // A new profile picture, or null to go back to the default. Signed in,
@@ -453,7 +453,7 @@ function AdminApp() {
         onSignOut={signOut}
         chefProfile={chefProfile}
         onChangePageTheme={chefProfile ? handleChangePageTheme : undefined}
-        onChangeListed={chefProfile ? handleChangeListed : undefined}
+        onChangeVisibility={chefProfile ? handleChangeVisibility : undefined}
         localMealCount={localMealCount}
         onImportLocalMeals={handleImportLocalMeals}
       />
@@ -522,11 +522,11 @@ function AdminApp() {
       )}
 
       {editingMeal && (
-        <AddMealForm meal={editingMeal} onSave={handleEditMeal} onCancel={() => setEditingMealId(null)} />
+        <AddMealForm meal={editingMeal} onSave={handleEditMeal} onCancel={() => setEditingMealId(null)} canPost={Boolean(chefProfile)} />
       )}
 
       {showAddForm && (
-        <AddMealForm onSave={handleAddMeal} onCancel={() => setShowAddForm(false)} />
+        <AddMealForm onSave={handleAddMeal} onCancel={() => setShowAddForm(false)} canPost={Boolean(chefProfile)} />
       )}
 
       <BottomNav

@@ -199,6 +199,18 @@ export default function PublicChefPage({ slug }) {
     document.documentElement.dataset.theme = chef?.pageTheme ?? DEFAULT_PAGE_THEME;
   }, [chef]);
 
+  // Search privacy: a chef who hid their page from search engines asks
+  // them not to index it. Google and Bing read the tag after running the
+  // page's script, which this is.
+  useEffect(() => {
+    if (!chef?.hideFromSearch) return undefined;
+    const tag = document.createElement('meta');
+    tag.name = 'robots';
+    tag.content = 'noindex';
+    document.head.appendChild(tag);
+    return () => tag.remove();
+  }, [chef]);
+
   // Shareable meal links, same pattern as the admin app.
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
