@@ -42,7 +42,7 @@ A Chef's private list of other Chefs they want to keep up with. The followed Che
 _Avoid_: Saved chef, friend, subscription
 
 **Saved Dish**:
-A Dish a Chef has bookmarked from Discover or another Chef's page, visible only to them. The Dish's Chef is never told. Needs an account.
+A Dish a Chef has bookmarked from Discover, visible only to them. The Dish's Chef is never told. Needs an account. A Saved Dish can only be seen while it is Shown on Discover; once it comes off, the saver sees only a greyed-out placeholder until they unsave it.
 _Avoid_: Like, favourite
 
 **Shown on Discover**:
